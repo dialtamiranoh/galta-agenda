@@ -1,0 +1,82 @@
+@model List<Reserva>
+@{
+    ViewData["Title"] = "Mis Reservas";
+}
+
+<div class="mis-reservas-container">
+    <h1>Mis Reservas</h1>
+
+    @if (!Model.Any())
+    {
+        <div class="empty-state">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:64px;height:64px;margin-bottom:1rem;opacity:0.5;">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                <line x1="16" y1="2" x2="16" y2="6" />
+                <line x1="8" y1="2" x2="8" y2="6" />
+                <line x1="3" y1="10" x2="21" y2="10" />
+            </svg>
+            <h3>No tienes reservas</h3>
+            <p>Agenda tu primera cita ahora</p>
+            <a href="/Agenda" class="btn btn-primary">Agendar Cita</a>
+        </div>
+    }
+    else
+    {
+        <div class="reservas-list">
+            @foreach (var reserva in Model)
+            {
+                var esPasada = reserva.FechaHora < DateTime.Now;
+                var estadoClass = reserva.Estado switch
+                {
+                    EstadoReserva.Confirmada => "status-confirmed",
+                    EstadoReserva.Cancelada => "status-cancelled",
+                    EstadoReserva.Completada => "status-completed",
+                    EstadoReserva.NoAsistio => "status-noshow",
+                    _ => "status-pending"
+                };
+                var estadoText = reserva.Estado switch
+                {
+                    EstadoReserva.Confirmada => "Confirmada",
+                    EstadoReserva.Cancelada => "Cancelada",
+                    EstadoReserva.Completada => "Completada",
+                    EstadoReserva.NoAsistio => "No asistió",
+                    _ => "Pendiente"
+                };
+
+                <div class="reserva-item @(esPasada ? "past" : "")">
+                    <div class="reserva-fecha">
+                        <span class="dia">@reserva.FechaHora.Day</span>
+                        <span class="mes">@reserva.FechaHora.ToString("MMM")</span>
+                    </div>
+                    <div class="reserva-info">
+                        <h3>@reserva.FechaHora.ToString("dddd")</h3>
+                        <p>@reserva.FechaHora.ToString("HH:mm") hrs - @reserva.DuracionMinutos min</p>
+                        @if (!string.IsNullOrEmpty(reserva.Notas))
+                        {
+                            <p class="notas">@reserva.Notas</p>
+                        }
+                    </div>
+                    <div class="reserva-status">
+                        <span class="status-badge @estadoClass">@estadoText</span>
+                    </div>
+                    <div class="reserva-actions">
+                        @if (!esPasada && reserva.Estado != EstadoReserva.Cancelada && reserva.Estado != EstadoReserva.Completada)
+                        {
+                            <form asp-action="Cancelar" method="post"
+                                  onsubmit="return confirm('¿Estás seguro de cancelar esta reserva?')">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@reserva.Id" />
+                                <input type="hidden" name="motivo" value="Cancelado por el usuario" />
+                                <button type="submit" class="btn-cancel">Cancelar</button>
+                            </form>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="reservas-footer">
+            <a href="/Agenda" class="btn btn-primary">Agendar Nueva Cita</a>
+        </div>
+    }
+</div>

@@ -1,0 +1,66 @@
+@model DisponibilidadViewModel
+@{
+    ViewData["Title"] = "Configurar Disponibilidad";
+}
+
+<div class="admin-container">
+    <div class="admin-header">
+        <h1>Configurar Disponibilidad</h1>
+        <a href="/Admin" class="btn btn-outline">← Volver al Panel</a>
+    </div>
+
+    <form asp-action="GuardarDisponibilidad" method="post" class="disponibilidad-form">
+        @Html.AntiForgeryToken()
+        
+        <div class="form-section">
+            <h2>Duración de cada cita</h2>
+            <div class="form-group">
+                <label>Minutos por cita</label>
+                <select asp-for="DuracionCitaMinutos" class="form-control">
+                    <option value="15">15 minutos</option>
+                    <option value="30">30 minutos</option>
+                    <option value="45">45 minutos</option>
+                    <option value="60">1 hora</option>
+                    <option value="90">1 hora 30 min</option>
+                    <option value="120">2 horas</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-section">
+            <h2>Horarios por día</h2>
+            <p class="form-help">Marca los días que tienes disponibilidad y configura el horario</p>
+            
+            <div class="dias-grid">
+                @for (int i = 0; i < Model.Dias.Count; i++)
+                {
+                    var dia = Model.Dias[i];
+                    <div class="dia-item @(dia.Activo ? "activo" : "")">
+                        <input type="hidden" name="Dias[@i].DiaSemana" value="@dia.DiaSemana" />
+                        <input type="hidden" name="Dias[@i].NombreDia" value="@dia.NombreDia" />
+                        
+                        <label class="dia-toggle">
+                            <input type="checkbox" name="Dias[@i].Activo" value="true" @(dia.Activo ? "checked" : "") />
+                            <span class="dia-nombre">@dia.NombreDia</span>
+                        </label>
+                        
+                        <div class="dia-horario">
+                            <div class="horario-grupo">
+                                <label>Desde</label>
+                                <input type="time" name="Dias[@i].HoraInicio" value="@dia.HoraInicio.ToString(@"hh\:mm")" class="form-control" />
+                            </div>
+                            <div class="horario-grupo">
+                                <label>Hasta</label>
+                                <input type="time" name="Dias[@i].HoraFin" value="@dia.HoraFin.ToString(@"hh\:mm")" class="form-control" />
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Guardar Cambios</button>
+        </div>
+    </form>
+</div>

@@ -1,0 +1,376 @@
+@using Microsoft.AspNetCore.Identity
+@inject SignInManager<ApplicationUser> SignInManager
+@{
+    ViewData["Title"] = "Agendar Cita";
+    Layout = "_Layout";
+}
+
+@if (!SignInManager.IsSignedIn(User))
+{
+    <!-- Landing Page para usuarios no logueados -->
+    <section class="hero hero-agenda">
+        <div class="hero-content">
+            <h1 class="hero-title">
+                Agenda tu cita <span>online</span>
+            </h1>
+            <p class="hero-description">
+                Reserva tu hora de forma rápida y sencilla. Selecciona el día y horario que más te convenga.
+            </p>
+            <div class="hero-buttons">
+                <a asp-controller="Account" asp-action="Login" class="btn btn-primary btn-lg">
+                    Agendar Ahora
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M5 12h14M12 5l7 7-7 7" />
+                    </svg>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <section class="features">
+        <div class="container">
+            <h2 class="section-title">¿Cómo funciona?</h2>
+
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                            <circle cx="12" cy="7" r="4" />
+                        </svg>
+                    </div>
+                    <h3>1. Inicia Sesión</h3>
+                    <p>Usa tu cuenta de Google o Facebook para acceder rápidamente</p>
+                </div>
+
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                            <line x1="16" y1="2" x2="16" y2="6" />
+                            <line x1="8" y1="2" x2="8" y2="6" />
+                            <line x1="3" y1="10" x2="21" y2="10" />
+                        </svg>
+                    </div>
+                    <h3>2. Elige Fecha</h3>
+                    <p>Selecciona el día que prefieras en nuestro calendario</p>
+                </div>
+
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10" />
+                            <polyline points="12 6 12 12 16 14" />
+                        </svg>
+                    </div>
+                    <h3>3. Escoge Hora</h3>
+                    <p>Elige entre los horarios disponibles</p>
+                </div>
+
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                            <polyline points="22 4 12 14.01 9 11.01" />
+                        </svg>
+                    </div>
+                    <h3>4. ¡Listo!</h3>
+                    <p>Recibe confirmación por email y agrégalo a tu calendario</p>
+                </div>
+            </div>
+        </div>
+    </section>
+}
+else
+{
+    <!-- Calendario para usuarios logueados -->
+    <div class="container-fluid py-3">
+        <div class="text-center mb-4">
+            <h1 class="display-6 fw-bold">Agendar Cita</h1>
+            <p class="text-muted">Selecciona un horario disponible</p>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-body p-2 p-md-3">
+                <div id="calendario"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Nueva Reserva -->
+    <div class="modal fade" id="modalReserva" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header" style="background: #6264a7; color: white;">
+                    <h5 class="modal-title">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="me-2">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                            <line x1="16" y1="2" x2="16" y2="6" />
+                            <line x1="8" y1="2" x2="8" y2="6" />
+                            <line x1="3" y1="10" x2="21" y2="10" />
+                        </svg>
+                        Nueva Reserva
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3 mb-3">
+                        <div class="col-6">
+                            <label class="form-label text-muted small">Fecha</label>
+                            <div id="modal-fecha" class="fw-medium">-</div>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label text-muted small">Hora</label>
+                            <div id="modal-hora" class="fw-medium">-</div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="notas" class="form-label text-muted small">Descripción (opcional)</label>
+                        <textarea id="notas" class="form-control" placeholder="Ej: Corte de cabello, consulta general..." rows="3"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Descartar</button>
+                    <button type="button" class="btn text-white" style="background: #6264a7;" onclick="confirmarReserva()">
+                        <span id="btn-texto">Guardar</span>
+                        <span id="btn-loading" class="d-none">
+                            <span class="spinner-border spinner-border-sm me-1"></span>Guardando...
+                        </span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Éxito -->
+    <div class="modal fade" id="modalExito" tabindex="-1" data-bs-backdrop="static">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content text-center">
+                <div class="modal-body py-4">
+                    <div class="mb-3">
+                        <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#198754" stroke-width="2">
+                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                            <polyline points="22 4 12 14.01 9 11.01" />
+                        </svg>
+                    </div>
+                    <h5 class="text-success fw-bold">¡Reserva Confirmada!</h5>
+                    <p class="text-muted small mb-3">Te enviamos un email con los detalles.</p>
+                    <a href="/Agenda/MisReservas" class="btn btn-success btn-sm">Ver Mis Reservas</a>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    @if (SignInManager.IsSignedIn(User))
+    {
+        <script>
+            let calendar;
+            let fechaSeleccionada = null;
+            let modalReserva;
+            let modalExito;
+
+            document.addEventListener('DOMContentLoaded', function() {
+                modalReserva = new bootstrap.Modal(document.getElementById('modalReserva'));
+                modalExito = new bootstrap.Modal(document.getElementById('modalExito'));
+
+                const calendarEl = document.getElementById('calendario');
+
+                calendar = new FullCalendar.Calendar(calendarEl, {
+                    initialView: 'dayGridMonth',
+                    locale: 'es',
+                    firstDay: 1,
+                    headerToolbar: {
+                        left: 'prev,next today',
+                        center: 'title',
+                        right: 'dayGridMonth,timeGridWeek,timeGridDay'
+                    },
+                    buttonText: {
+                        today: 'Hoy',
+                        month: 'Mes',
+                        week: 'Semana',
+                        day: 'Día'
+                    },
+                    slotMinTime: '08:00:00',
+                    slotMaxTime: '20:00:00',
+                    slotDuration: '01:00:00',
+                    allDaySlot: false,
+                    weekends: true,
+                    height: 'auto',
+                    nowIndicator: true,
+                    events: function(info, successCallback, failureCallback) {
+                        cargarHorariosDisponibles(info.start, info.end, successCallback);
+                    },
+                    eventClick: function(info) {
+                        if (info.event.extendedProps.disponible) {
+                            abrirModal(info.event.extendedProps.fechaHora);
+                        }
+                    },
+                    eventDidMount: function(info) {
+                        if (info.event.extendedProps.disponible) {
+                            info.el.style.cursor = 'pointer';
+                        }
+                    }
+                });
+
+                calendar.render();
+            });
+
+            async function cargarHorariosDisponibles(start, end, callback) {
+                const eventos = [];
+                const fechaInicio = new Date(start);
+                const fechaFin = new Date(end);
+
+                for (let fecha = new Date(fechaInicio); fecha < fechaFin; fecha.setDate(fecha.getDate() + 1)) {
+                    const fechaStr = fecha.toISOString().split('T')[0];
+
+                    try {
+                        const response = await fetch(`/Agenda/Horarios?fecha=${fechaStr}`);
+                        const horarios = await response.json();
+
+                        horarios.forEach(h => {
+                            eventos.push({
+                                title: 'Disponible',
+                                start: h.fechaHora,
+                                end: new Date(new Date(h.fechaHora).getTime() + 60*60*1000).toISOString(),
+                                backgroundColor: '#198754',
+                                borderColor: '#157347',
+                                textColor: '#ffffff',
+                                extendedProps: {
+                                    disponible: true,
+                                    fechaHora: h.fechaHora
+                                }
+                            });
+                        });
+                    } catch (error) {
+                        console.error('Error cargando horarios:', error);
+                    }
+                }
+
+                callback(eventos);
+            }
+
+            function abrirModal(fechaHora) {
+                fechaSeleccionada = fechaHora;
+                const fecha = new Date(fechaSeleccionada);
+
+                const opcionesFecha = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
+                const opcionesHora = { hour: '2-digit', minute: '2-digit' };
+
+                document.getElementById('modal-fecha').textContent = fecha.toLocaleDateString('es-CL', opcionesFecha);
+                document.getElementById('modal-hora').textContent = fecha.toLocaleTimeString('es-CL', opcionesHora) + ' hrs';
+                document.getElementById('notas').value = '';
+
+                modalReserva.show();
+            }
+
+            async function confirmarReserva() {
+                if (!fechaSeleccionada) return;
+
+                const btnTexto = document.getElementById('btn-texto');
+                const btnLoading = document.getElementById('btn-loading');
+                btnTexto.classList.add('d-none');
+                btnLoading.classList.remove('d-none');
+
+                try {
+                    const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
+
+                    const response = await fetch('/Agenda/Reservar', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'RequestVerificationToken': token
+                        },
+                        body: JSON.stringify({
+                            fechaHora: fechaSeleccionada,
+                            notas: document.getElementById('notas').value
+                        })
+                    });
+
+                    const result = await response.json();
+
+                    if (result.success) {
+                        modalReserva.hide();
+                        modalExito.show();
+                        calendar.refetchEvents();
+                    } else {
+                        alert(result.error || 'Error al crear la reserva');
+                    }
+                } catch (error) {
+                    console.error('Error:', error);
+                    alert('Error al procesar la reserva');
+                } finally {
+                    btnTexto.classList.remove('d-none');
+                    btnLoading.classList.add('d-none');
+                }
+            }
+        </script>
+
+        @Html.AntiForgeryToken()
+    }
+}
+
+<style>
+    /* Calendario estilo Teams */
+    #calendario {
+        font-family: 'Segoe UI', system-ui, sans-serif;
+    }
+
+    .fc-toolbar-title {
+        font-size: 1.25rem !important;
+        font-weight: 600 !important;
+    }
+
+    .fc-button-primary {
+        background-color: #dc3545 !important;
+        border-color: #dc3545 !important;
+        font-weight: 500 !important;
+    }
+
+        .fc-button-primary:hover {
+            background-color: #bb2d3b !important;
+            border-color: #b02a37 !important;
+        }
+
+    .fc-button-active {
+        background-color: #b02a37 !important;
+        border-color: #a52834 !important;
+    }
+
+    .fc-event {
+        border-radius: 4px !important;
+        font-weight: 500 !important;
+        font-size: 0.8rem !important;
+    }
+
+    .fc-timegrid-slot {
+        height: 48px !important;
+    }
+
+    .fc-col-header-cell {
+        background: #faf9f8;
+        padding: 8px 0 !important;
+        font-weight: 600;
+    }
+
+    .fc-day-today {
+        background: #fff5f5 !important;
+    }
+
+    .fc-daygrid-day-number {
+        font-weight: 500;
+    }
+
+    .fc-day-today .fc-daygrid-day-number {
+        background: #dc3545;
+        color: white;
+        border-radius: 50%;
+        width: 28px;
+        height: 28px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+</style>
